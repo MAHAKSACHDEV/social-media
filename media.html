@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SnapFlow — Social App</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1c1c27;
+    --border: #2a2a3a;
+    --accent: #7c6bff;
+    --accent2: #ff6b9d;
+    --text: #f0f0f8;
+    --muted: #7070a0;
+    --green: #4cffb3;
+    --radius: 16px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* HEADER */
+  header {
+    width: 100%; max-width: 480px;
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .notif-btn { position: relative; background: var(--card); border: 1px solid var(--border);
+    border-radius: 50%; width: 38px; height: 38px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: border-color .2s; }
+  .notif-btn:hover { border-color: var(--accent); }
+  .badge { position: absolute; top: -4px; right: -4px; background: var(--accent2);
+    color: #fff; font-size: 10px; font-weight: 700; border-radius: 50%;
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+
+  /* NAV TABS */
+  .tabs { width: 100%; max-width: 480px; display: flex; padding: 0 20px 12px;
+    gap: 8px; position: sticky; top: 57px; z-index: 99;
+    background: rgba(10,10,15,0.85); backdrop-filter: blur(12px); padding-top: 10px; }
+  .tab { flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700; color: var(--muted); transition: all .2s; }
+  .tab.active { background: linear-gradient(135deg, var(--accent), #a78bff);
+    border-color: transparent; color: #fff; }
+  .tab:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+  /* MAIN */
+  main { width: 100%; max-width: 480px; flex: 1; }
+
+  /* ===== REELS ===== */
+  .reels-section { padding: 0; }
+  .stories-row { display: flex; gap: 12px; padding: 14px 20px;
+    overflow-x: auto; scrollbar-width: none; }
+  .stories-row::-webkit-scrollbar { display: none; }
+  .story { display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: pointer; flex-shrink: 0; }
+  .story-ring { width: 58px; height: 58px; border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    transition: transform .2s; }
+  .story-ring:hover { transform: scale(1.07); }
+  .story-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+    border: 2px solid var(--bg); }
+  .story-inner img { width: 100%; height: 100%; object-fit: cover; }
+  .story span { font-size: 11px; color: var(--muted); max-width: 60px;
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .reel-card { margin: 0 20px 20px; border-radius: var(--radius);
+    overflow: hidden; background: var(--card); border: 1px solid var(--border);
+    animation: fadeUp .4s ease both; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .reel-video { position: relative; width: 100%; height: 380px; background: #111;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    overflow: hidden; }
+  .reel-video .emoji-bg { font-size: 80px; filter: blur(30px); opacity: .4;
+    position: absolute; }
+  .reel-video .emoji-main { font-size: 60px; z-index: 1; }
+  .play-overlay { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; background: rgba(0,0,0,0); transition: background .2s; }
+  .reel-video:hover .play-overlay { background: rgba(0,0,0,0.2); }
+  .play-btn { width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4);
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    opacity: 0; transition: opacity .2s; }
+  .reel-video:hover .play-btn { opacity: 1; }
+  .progress-bar { height: 3px; background: var(--border); }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s linear; }
+  .reel-info { padding: 14px 16px; }
+  .reel-user { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--border); }
+  .username { font-weight: 700; font-size: 14px; }
+  .follow-btn { margin-left: auto; padding: 5px 14px; border-radius: 20px;
+    border: 1px solid var(--accent); color: var(--accent); background: transparent;
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all .2s; font-family: 'Syne',sans-serif; }
+  .follow-btn:hover, .follow-btn.following { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .reel-caption { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .reel-actions { display: flex; gap: 20px; }
+  .action-btn { display: flex; align-items: center; gap: 6px; background: none;
+    border: none; color: var(--muted); cursor: pointer; font-size: 13px;
+    transition: color .15s; padding: 4px 0; font-family: 'DM Sans', sans-serif; }
+  .action-btn:hover { color: var(--text); }
+  .action-btn.liked { color: var(--accent2); }
+  .action-btn .icon { font-size: 18px; }
+
+  /* ===== MESSAGES ===== */
+  .msg-section { padding: 16px 20px; }
+  .search-box { display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 20px; }
+  .search-box input { flex: 1; background: none; border: none; color: var(--text);
+    font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .search-box input::placeholder { color: var(--muted); }
+  .chat-list { display: flex; flex-direction: column; gap: 4px; }
+  .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; cursor: pointer; transition: background .15s;
+    border: 1px solid transparent; }
+  .chat-item:hover, .chat-item.active { background: var(--card); border-color: var(--border); }
+  .chat-avatar { position: relative; flex-shrink: 0; }
+  .chat-avatar .avatar { width: 46px; height: 46px; }
+  .online-dot { position: absolute; bottom: 2px; right: 2px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--green); border: 2px solid var(--bg); }
+  .chat-info { flex: 1; min-width: 0; }
+  .chat-name { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .chat-preview { font-size: 12px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .chat-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .chat-time { font-size: 11px; color: var(--muted); }
+  .unread-badge { background: var(--accent); color: #fff; font-size: 10px;
+    font-weight: 700; border-radius: 50%; width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center; }
+
+  /* CHAT WINDOW */
+  .chat-window { display: none; flex-direction: column; height: calc(100vh - 130px); }
+  .chat-window.open { display: flex; }
+  .chat-header { display: flex; align-items: center; gap: 12px; padding: 12px 0 14px;
+    border-bottom: 1px solid var(--border); }
+  .back-btn { background: none; border: none; color: var(--text); font-size: 20px;
+    cursor: pointer; padding: 4px; }
+  .chat-header .chat-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  .chat-header .status { font-size: 12px; color: var(--green); }
+  .messages-area { flex: 1; overflow-y: auto; padding: 16px 0; display: flex;
+    flex-direction: column; gap: 10px; scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent; }
+  .bubble-wrap { display: flex; gap: 8px; align-items: flex-end; }
+  .bubble-wrap.mine { flex-direction: row-reverse; }
+  .bubble { max-width: 72%; padding: 10px 14px; border-radius: 18px;
+    font-size: 14px; line-height: 1.5; position: relative; }
+  .bubble.theirs { background: var(--card); border: 1px solid var(--border);
+    border-bottom-left-radius: 4px; }
+  .bubble.mine { background: linear-gradient(135deg, var(--accent), #a78bff);
+    color: #fff; border-bottom-right-radius: 4px; }
+  .bubble-time { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .read-receipt { font-size: 11px; color: var(--accent); margin-left: 4px; }
+  .typing-indicator { display: flex; gap: 5px; padding: 10px 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; border-bottom-left-radius: 4px; width: fit-content; }
+  .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+    animation: typingBounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: .2s; }
+  .typing-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: .5; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+  .msg-input-row { display: flex; gap: 10px; align-items: center; padding: 12px 0; }
+  .msg-input { flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 24px; padding: 11px 18px; color: var(--text); font-size: 14px;
+    font-family: 'DM Sans', sans-serif; outline: none; transition: border-color .2s; }
+  .msg-input:focus { border-color: var(--accent); }
+  .send-btn { width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .send-btn:hover { transform: scale(1.08); }
+
+  /* ===== NOTIFICATIONS ===== */
+  .notif-section { padding: 16px 20px; }
+  .notif-group-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: 10px; margin-top: 16px; }
+  .notif-group-title:first-child { margin-top: 0; }
+  .notif-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--card);
+    margin-bottom: 8px; animation: fadeUp .3s ease both; cursor: pointer;
+    transition: border-color .2s; }
+  .notif-item:hover { border-color: var(--accent); }
+  .notif-item.unread { border-left: 3px solid var(--accent); }
+  .notif-icon { width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    flex-shrink: 0; }
+  .notif-icon.like { background: rgba(255,107,157,.15); }
+  .notif-icon.follow { background: rgba(124,107,255,.15); }
+  .notif-icon.message { background: rgba(76,255,179,.15); }
+  .notif-body { flex: 1; }
+  .notif-text { font-size: 13px; line-height: 1.5; }
+  .notif-text strong { color: var(--text); }
+  .notif-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .notif-thumb { width: 42px; height: 42px; border-radius: 8px; object-fit: cover;
+    background: var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--card); border: 1px solid var(--accent); color: var(--text);
+    padding: 12px 22px; border-radius: 24px; font-size: 13px; font-weight: 500;
+    z-index: 9999; transition: transform .3s ease; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* util */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">SnapFlow</span>
+  <button class="notif-btn" onclick="switchTab('notifs')" id="notifBtn">
+    🔔 <span class="badge" id="notifBadge">3</span>
+  </button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('reels')" id="tab-reels">🎬 Reels</button>
+  <button class="tab" onclick="switchTab('messages')" id="tab-messages">💬 Messages</button>
+  <button class="tab" onclick="switchTab('notifs')" id="tab-notifs">🔔 Alerts</button>
+</div>
+
+<main>
+
+<!-- ========== REELS ========== -->
+<div id="section-reels" class="reels-section">
+  <div class="stories-row" id="storiesRow"></div>
+  <div id="reelsFeed"></div>
+</div>
+
+<!-- ========== MESSAGES ========== -->
+<div id="section-messages" class="msg-section hidden">
+  <div id="chatList">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="Search messages..." oninput="filterChats(this.value)" />
+    </div>
+    <div class="chat-list" id="chatListItems"></div>
+  </div>
+  <div id="chatWindow" class="chat-window">
+    <div class="chat-header">
+      <button class="back-btn" onclick="closeChat()">←</button>
+      <img id="cwAvatar" class="avatar" src="" style="width:40px;height:40px" />
+      <div>
+        <div class="chat-name" id="cwName"></div>
+        <div class="status" id="cwStatus"></div>
+      </div>
+    </div>
+    <div class="messages-area" id="messagesArea"></div>
+    <div class="msg-input-row">
+      <input type="text" class="msg-input" id="msgInput" placeholder="Type a message…"
+        onkeydown="if(event.key==='Enter') sendMsg()" />
+      <button class="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== NOTIFICATIONS ========== -->
+<div id="section-notifs" class="notif-section hidden">
+  <div id="notifList"></div>
+</div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DATA =====================
+const users = [
+  { id:1, name:"alex_vibes",   avatar:"https://i.pravatar.cc/80?img=1",  online:true },
+  { id:2, name:"sara.codes",   avatar:"https://i.pravatar.cc/80?img=5",  online:true },
+  { id:3, name:"mike_art",     avatar:"https://i.pravatar.cc/80?img=8",  online:false },
+  { id:4, name:"priya_dev",    avatar:"https://i.pravatar.cc/80?img=11", online:true },
+  { id:5, name:"tom_runner",   avatar:"https://i.pravatar.cc/80?img=15", online:false },
+];
+
+const reels = [
+  { id:1, user:users[0], emoji:"🌄", caption:"Golden hour never gets old 🧡 #sunsetvibes #travel", likes:4821, comments:312, shares:89, progress:65 },
+  { id:2, user:users[1], emoji:"💻", caption:"Just shipped a full-stack app in 24h 🔥 #coding #buildinpublic", likes:2103, comments:178, shares:55, progress:30 },
+  { id:3, user:users[2], emoji:"🎨", caption:"New digital art drop. Thoughts? 👇 #digitalart #nft", likes:9341, comments:642, shares:210, progress:80 },
+  { id:4, user:users[3], emoji:"🤖", caption:"AI literally wrote my bio 😂 #ai #tech", likes:1500, comments:88, shares:34, progress:50 },
+];
+
+const conversations = {
+  1: { user:users[0], msgs:[
+    { from:"them", text:"Hey! Saw your reel 🔥", time:"10:20 AM", read:true },
+    { from:"me",   text:"Thanks so much!! Took forever to edit lol", time:"10:22 AM", read:true },
+    { from:"them", text:"Did you use capcut?", time:"10:23 AM", read:true },
+    { from:"me",   text:"Yeah + some manual color grading in lightroom", time:"10:24 AM", read:true },
+  ], unread:0, online:true },
+  2: { user:users[1], msgs:[
+    { from:"them", text:"Wanna collab on a coding tutorial?", time:"9:15 AM", read:true },
+    { from:"me",   text:"Yes!! What topic?", time:"9:17 AM", read:true },
+    { from:"them", text:"Maybe React + real-time features?", time:"9:18 AM", read:false },
+  ], unread:1, online:true },
+  3: { user:users[2], msgs:[
+    { from:"them", text:"Loved your last post", time:"Yesterday", read:true },
+  ], unread:0, online:false },
+  4: { user:users[3], msgs:[
+    { from:"them", text:"Can you review my PR?", time:"Mon", read:false },
+    { from:"them", text:"It's a small fix, promise 😅", time:"Mon", read:false },
+  ], unread:2, online:true },
+};
+
+const notifications = [
+  { id:1, type:"like",    user:users[0], text:" liked your reel",                 time:"2m ago",    unread:true,  emoji:"❤️" },
+  { id:2, type:"follow",  user:users[3], text:" started following you",            time:"15m ago",   unread:true,  emoji:"👤" },
+  { id:3, type:"message", user:users[1], text:" sent you a message: 'Wanna collab...'", time:"1h ago", unread:true,  emoji:"💬" },
+  { id:4, type:"like",    user:users[2], text:" liked your photo",                 time:"3h ago",    unread:false, emoji:"❤️" },
+  { id:5, type:"follow",  user:users[4], text:" started following you",            time:"Yesterday", unread:false, emoji:"👤" },
+  { id:6, type:"like",    user:users[3], text:" and 12 others liked your reel",    time:"2d ago",    unread:false, emoji:"🔥" },
+];
+
+// ===================== STATE =====================
+let likedReels = {};
+let followedUsers = {};
+let activeChatId = null;
+let currentTab = "reels";
+
+// ===================== UTILS =====================
+function fmtNum(n) {
+  return n >= 1000 ? (n/1000).toFixed(1)+"k" : n;
+}
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ===================== TABS =====================
+function switchTab(tab) {
+  currentTab = tab;
+  ["reels","messages","notifs"].forEach(t => {
+    document.getElementById("section-"+t).classList.toggle("hidden", t!==tab);
+    document.getElementById("tab-"+t).classList.toggle("active", t===tab);
+  });
+  if(tab==="notifs") {
+    document.getElementById("notifBadge").style.display="none";
+    document.getElementById("tab-notifs").textContent="🔔 Alerts";
+  }
+  if(tab==="messages") {
+    closeChat();
+    renderChatList(Object.values(conversations));
+  }
+}
+
+// ===================== REELS =====================
+function renderStories() {
+  const row = document.getElementById("storiesRow");
+  // Add story
+  const add = document.createElement("div");
+  add.className="story";
+  add.innerHTML=`<div class="story-ring" style="background:var(--border);padding:0;border:2px dashed var(--muted);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;border-radius:50%;width:58px;height:58px;">+</div><span>Your Story</span>`;
+  add.onclick=()=>showToast("Story upload coming soon!");
+  row.appendChild(add);
+
+  users.forEach(u => {
+    const s = document.createElement("div");
+    s.className="story";
+    s.innerHTML=`
+      <div class="story-ring"><div class="story-inner"><img src="${u.avatar}" /></div></div>
+      <span>${u.name}</span>`;
+    s.onclick=()=>showToast(`Viewing ${u.name}'s story`);
+    row.appendChild(s);
+  });
+}
+
+function renderReels() {
+  const feed = document.getElementById("reelsFeed");
+  reels.forEach((r, i) => {
+    const div = document.createElement("div");
+    div.className="reel-card";
+    div.style.animationDelay=`${i*0.08}s`;
+    div.id=`reel-${r.id}`;
+    div.innerHTML = reelHTML(r);
+    feed.appendChild(div);
+    // Animate progress bar
+    setTimeout(() => {
+      const bar = div.querySelector(".progress-fill");
+      if(bar) bar.style.width = r.progress+"%";
+    }, 300 + i*100);
+  });
+}
+
+function reelHTML(r) {
+  const liked = likedReels[r.id] || false;
+  const followed = followedUsers[r.user.id] || false;
+  return `
+    <div class="reel-video" onclick="togglePlay(${r.id})">
+      <div class="emoji-bg">${r.emoji}</div>
+      <div class="emoji-main">${r.emoji}</div>
+      <div class="play-overlay"><div class="play-btn">▶</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+    <div class="reel-info">
+      <div class="reel-user">
+        <img class="avatar" src="${r.user.avatar}" />
+        <span class="username">@${r.user.name}</span>
+        <button class="follow-btn ${followed?'following':''}"
+          onclick="toggleFollow(${r.user.id},this)">${followed?"Following":"Follow"}</button>
+      </div>
+      <p class="reel-caption">${r.caption}</p>
+      <div class="reel-actions">
+        <button class="action-btn ${liked?'liked':''}" onclick="toggleLike(${r.id},this)">
+          <span class="icon">${liked?"❤️":"🤍"}</span>
+          <span class="count">${fmtNum(r.likes + (liked?1:0))}</span>
+        </button>
+        <button class="action-btn" onclick="showToast('Comments coming soon!')">
+          <span class="icon">💬</span> ${fmtNum(r.comments)}
+        </button>
+        <button class="action-btn" onclick="shareReel(${r.id})">
+          <span class="icon">↗️</span> ${fmtNum(r.shares)}
+        </button>
+        <button class="action-btn" onclick="showToast('Saved to collection!')">
+          <span class="icon">🔖</span>
+        </button>
+      </div>
+    </div>`;
+}
+
+function togglePlay(id) {
+  showToast("▶ Playing reel...");
+  const bar = document.querySelector(`#reel-${id} .progress-fill`);
+  if(bar) { bar.style.width="0%"; setTimeout(()=>bar.style.width="100%",100); }
+}
+function toggleLike(id, btn) {
+  likedReels[id] = !likedReels[id];
+  const reel = reels.find(r=>r.id===id);
+  const liked = likedReels[id];
+  btn.className="action-btn"+(liked?" liked":"");
+  btn.querySelector(".icon").textContent = liked?"❤️":"🤍";
+  btn.querySelector(".count").textContent = fmtNum(reel.likes + (liked?1:0));
+  if(liked) showToast("❤️ Liked!");
+}
+function toggleFollow(uid, btn) {
+  followedUsers[uid] = !followedUsers[uid];
+  const f = followedUsers[uid];
+  btn.textContent = f ? "Following" : "Follow";
+  btn.classList.toggle("following", f);
+  showToast(f ? "✅ Following!" : "Unfollowed");
+}
+function shareReel(id) {
+  if(navigator.clipboard) navigator.clipboard.writeText(window.location.href+"#reel-"+id);
+  showToast("🔗 Link copied!");
+}
+
+// ===================== MESSAGES =====================
+function renderChatList(chats) {
+  const el = document.getElementById("chatListItems");
+  el.innerHTML="";
+  chats.forEach(c => {
+    const last = c.msgs[c.msgs.length-1];
+    const item = document.createElement("div");
+    item.className="chat-item";
+    item.onclick=()=>openChat(c.user.id);
+    item.innerHTML=`
+      <div class="chat-avatar">
+        <img class="avatar" src="${c.user.avatar}" />
+        ${c.online?'<div class="online-dot"></div>':""}
+      </div>
+      <div class="chat-info">
+        <div class="chat-name">@${c.user.name}</div>
+        <div class="chat-preview">${last.from==="me"?"You: ":""}${last.text}</div>
+      </div>
+      <div class="chat-meta">
+        <span class="chat-time">${last.time}</span>
+        ${c.unread?`<span class="unread-badge">${c.unread}</span>`:""}
+      </div>`;
+    el.appendChild(item);
+  });
+}
+
+function filterChats(q) {
+  const filtered = Object.values(conversations).filter(c =>
+    c.user.name.toLowerCase().includes(q.toLowerCase()));
+  renderChatList(filtered);
+}
+
+function openChat(uid) {
+  activeChatId = uid;
+  const conv = conversations[uid];
+  conv.unread = 0;
+  document.getElementById("chatList").classList.add("hidden");
+  const cw = document.getElementById("chatWindow");
+  cw.classList.add("open");
+  document.getElementById("cwAvatar").src = conv.user.avatar;
+  document.getElementById("cwName").textContent = "@"+conv.user.name;
+  document.getElementById("cwStatus").textContent = conv.online ? "🟢 Online" : "⚫ Offline";
+  renderMessages(uid);
+  // Simulate typing after 2s
+  if(conv.online) {
+    setTimeout(() => showTyping(), 2000);
+  }
+}
+
+function closeChat() {
+  activeChatId=null;
+  document.getElementById("chatList").classList.remove("hidden");
+  document.getElementById("chatWindow").classList.remove("open");
+}
+
+function renderMessages(uid) {
+  const area = document.getElementById("messagesArea");
+  area.innerHTML="";
+  conversations[uid].msgs.forEach(m => {
+    const w = document.createElement("div");
+    w.className="bubble-wrap"+(m.from==="me"?" mine":"");
+    w.innerHTML=`<div class="bubble ${m.from==="me"?"mine":"theirs"}">${m.text}
+      <div class="bubble-time">${m.time}${m.from==="me"?`<span class="read-receipt">${m.read?"✓✓":"✓"}</span>`:""}</div>
+    </div>`;
+    area.appendChild(w);
+  });
+  area.scrollTop=area.scrollHeight;
+}
+
+let typingEl=null;
+function showTyping() {
+  const area=document.getElementById("messagesArea");
+  if(!area || !activeChatId) return;
+  const t=document.createElement("div");
+  t.className="bubble-wrap";
+  t.innerHTML=`<div class="typing-indicator">
+    <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+  </div>`;
+  typingEl=t;
+  area.appendChild(t);
+  area.scrollTop=area.scrollHeight;
+  setTimeout(()=>{
+    if(typingEl&&typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+    typingEl=null;
+  },3000);
+}
+
+function sendMsg() {
+  const inp=document.getElementById("msgInput");
+  const text=inp.value.trim();
+  if(!text||!activeChatId) return;
+  const now=new Date();
+  const time=(now.getHours()%12||12)+":"+(now.getMinutes()+"").padStart(2,"0")+" "+(now.getHours()>=12?"PM":"AM");
+  conversations[activeChatId].msgs.push({from:"me",text,time,read:false});
+  inp.value="";
+  renderMessages(activeChatId);
+  // Simulate reply
+  if(conversations[activeChatId].online) {
+    setTimeout(()=>{
+      if(activeChatId) showTyping();
+      setTimeout(()=>{
+        if(!activeChatId) return;
+        const replies=["That's awesome! 🔥","Love it!","Sounds great 👍","haha yes exactly!","omg same 😂","For real?!","Let's do it!"];
+        const reply=replies[Math.floor(Math.random()*replies.length)];
+        const t2=(new Date().getHours()%12||12)+":"+(new Date().getMinutes()+"").padStart(2,"0")+" "+(new Date().getHours()>=12?"PM":"AM");
+        conversations[activeChatId].msgs.push({from:"them",text:reply,time:t2,read:false});
+        renderMessages(activeChatId);
+        showToast("💬 New message!");
+      },3200);
+    },1500);
+  }
+}
+
+// ===================== NOTIFICATIONS =====================
+function renderNotifications() {
+  const list=document.getElementById("notifList");
+  list.innerHTML="";
+  const today=notifications.filter(n=>["2m ago","15m ago","1h ago","3h ago"].includes(n.time));
+  const older=notifications.filter(n=>!today.includes(n));
+
+  function addGroup(title,items) {
+    const gt=document.createElement("div");
+    gt.className="notif-group-title";
+    gt.textContent=title;
+    list.appendChild(gt);
+    items.forEach((n,i)=>{
+      const item=document.createElement("div");
+      item.className="notif-item"+(n.unread?" unread":"");
+      item.style.animationDelay=`${i*0.06}s`;
+      item.innerHTML=`
+        <div class="notif-icon ${n.type}">${n.emoji}</div>
+        <div class="notif-body">
+          <div class="notif-text"><strong>@${n.user.name}</strong>${n.text}</div>
+          <div class="notif-time">${n.time}</div>
+        </div>
+        <div class="notif-thumb" style="overflow:hidden;border-radius:50%">
+          <img src="${n.user.avatar}" style="width:42px;height:42px;border-radius:50%;object-fit:cover"/>
+        </div>`;
+      item.onclick=()=>{
+        item.classList.remove("unread");
+        item.style.borderLeft="1px solid var(--border)";
+        if(n.type==="message") switchTab("messages");
+      };
+      list.appendChild(item);
+    });
+  }
+  if(today.length) addGroup("Today",today);
+  if(older.length) addGroup("Earlier",older);
+}
+
+// ===================== INIT =====================
+renderStories();
+renderReels();
+renderNotifications();
+renderChatList(Object.values(conversations));
+
+// Simulate live notification after 5s
+setTimeout(()=>{
+  const badge=document.getElementById("notifBadge");
+  badge.style.display="flex";
+  badge.textContent="!";
+  showToast("🔔 New like on your reel!");
+  notifications.unshift({id:99,type:"like",user:users[4],text:" just liked your reel",time:"Just now",unread:true,emoji:"❤️"});
+  renderNotifications();
+},5000);
+</script>
+</body>
+</html>
